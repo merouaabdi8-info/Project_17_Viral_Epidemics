@@ -98,18 +98,76 @@ elif page == "Agent B - DistilBERT":
     else:
         st.warning("DSI dataset not found.")
 
+
 elif page == "Agent C - Decision Tree":
     st.header("Risk Classification - Decision Tree")
 
     if risk_df is not None:
-        st.metric("Number of records", len(risk_df))
-        st.dataframe(risk_df, use_container_width=True)
-    else:
-        st.warning(
-            "Agent C results are not exported yet. "
-            "We need to export the predictions from the notebook "
-            "to agent_c_risk_results.csv."
+        risk_labels = {
+            0: "Normal",
+            1: "Vigilance",
+            2: "Restrictions",
+            3: "Confinement"
+        }
+
+        # Convert numeric classes to readable labels
+        for col in ["Actual_Risk", "Predicted_Risk"]:
+            if col in risk_df.columns:
+                risk_df[col] = pd.to_numeric(
+                    risk_df[col], errors="coerce"
+                )
+
+        actual_counts = (
+            risk_df["Actual_Risk"]
+            .map(risk_labels)
+            .value_counts()
+            .reindex(risk_labels.values(), fill_value=0)
         )
+
+        predicted_counts = (
+            risk_df["Predicted_Risk"]
+            .map(risk_labels)
+            .value_counts()
+            .reindex(risk_labels.values(), fill_value=0)
+        )
+
+        st.subheader("Risk Distribution")
+
+        c1, c2, c3, c4 = st.columns(4)
+
+        c1.metric("Total Records", len(risk_df))
+        c2.metric("Normal", int(actual_counts["Normal"]))
+        c3.metric("Vigilance", int(actual_counts["Vigilance"]))
+        c4.metric("Restrictions", int(actual_counts["Restrictions"]))
+
+        st.metric(
+            "Confinement",
+            int(actual_counts["Confinement"])
+        )
+
+        st.subheader("Actual vs Predicted Risk")
+
+        comparison = pd.DataFrame({
+            "Actual Risk": actual_counts,
+            "Predicted Risk": predicted_counts
+        })
+
+        st.bar_chart(comparison)
+
+        st.subheader("Prediction Results")
+        st.dataframe(risk_df, use_container_width=True)
+
+        if actual_counts["Normal"] == len(risk_df):
+            st.warning(
+                "All test records belong to the Normal class. "
+                "The other risk classes are not represented in this test set. "
+                "Therefore, model performance on those classes cannot "
+                "be evaluated from these results."
+            )
+
+    else:
+        st.warning("Agent C results not found.")
+
 
 st.sidebar.markdown("---")
 st.sidebar.caption("Project 17 - Viral Epidemics")
