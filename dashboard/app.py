@@ -26,7 +26,7 @@ def load_data(filename):
 lstm_df = load_data("member_a_lstm_integration.csv")
 dsi_df = load_data("daily_dsi_france.csv")
 risk_df = load_data("agent_c_risk_results.csv")
-
+validation_df = load_data("agent_c_validation_metrics.csv")
 # Navigation
 page = st.sidebar.radio(
     "Navigation",
